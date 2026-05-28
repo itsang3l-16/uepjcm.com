@@ -1,0 +1,9 @@
+#fileInput {
+    display: none;
+}
+#pdfViewer {
+    width: 100%;
+    height: 500px;
+    border: 1px solid #ccc;
+    display: none; /* Oculto inicialmente */
+}

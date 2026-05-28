@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="author" content="Kodinger">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Resetear contraseña</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+    <link rel="stylesheet" type="text/css" href="css/my-login.css">
+
+    <style>
+        /* --- ESTILOS DEL MODO OSCURO (Manual para BS4) --- */
+        
+        /* 1. Estilo del Botón Flotante */
+        #theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background-color: #e0e0e0; /* Color inicial claro */
+            color: #333;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s ease, background-color 0.3s;
+        }
+        #theme-toggle:hover { transform: scale(1.1); }
+
+        /* 2. Reglas de MODO OSCURO con !important para sobrescribir tu CSS externo */
+        
+        body.dark-mode {
+            background-color: #121212 !important;
+            color: #e0e0e0 !important;
+        }
+
+        /* Tarjeta (Card) oscura */
+        body.dark-mode .card {
+            background-color: #1e1e1e !important;
+            border-color: #333 !important;
+            box-shadow: 0 4px 8px rgba(255,255,255,0.05) !important;
+        }
+        
+        /* Títulos dentro de la tarjeta */
+        body.dark-mode .card-title {
+            color: #ffffff !important;
+        }
+
+        /* Inputs (Campos de texto) */
+        body.dark-mode .form-control {
+            background-color: #2b2b2b !important;
+            border-color: #444 !important;
+            color: #fff !important;
+        }
+        
+        /* Textos suaves (muted) y etiquetas */
+        body.dark-mode .text-muted,
+        body.dark-mode label {
+            color: #a0a0a0 !important;
+        }
+
+        /* Botón de resetear en modo oscuro (opcional, para contraste) */
+        body.dark-mode .btn-primary {
+            background-color: #0d6efd !important;
+            border-color: #0d6efd !important;
+        }
+
+        /* Cambiar apariencia del botón de sol/luna cuando está activo */
+        body.dark-mode #theme-toggle {
+            background-color: #333;
+            color: #fff;
+        }
+        
+        /* Ajuste para el footer */
+        body.dark-mode .footer {
+            color: #777 !important;
+        }
+    </style>
+</head>
+
+<body class="my-login-page">
+
+    <button id="theme-toggle" onclick="toggleTheme()" aria-label="Cambiar tema">
+        <span id="theme-icon">🌙</span>
+    </button>
+
+    <section class="h-100">
+        <div class="container h-100">
+            <div class="row justify-content-md-center align-items-center h-100">
+                <div class="card-wrapper">
+                    <div class="brand">
+                        <img src="img/logo.jpg" alt="logo">
+                    </div>
+                    <div class="card fat">
+                        <div class="card-body">
+                            <h4 class="card-title">Resetear contraseña</h4>
+                            <form method="POST" class="my-login-validation" novalidate="">
+                                <div class="form-group">
+                                    <label for="new-password">Nueva contraseña</label>
+                                    <input id="new-password" type="password" class="form-control" name="password" required autofocus data-eye>
+                                    <div class="invalid-feedback">
+                                        La contraseña es requerida
+                                    </div>
+                                    <div class="form-text text-muted">
+                                        ¡Asegurate que tu contraseña sea fuerte y fácil de recordar!
+                                    </div>
+                                </div>
+
+                                <div class="form-group m-0">
+                                    <button type="submit" class="btn btn-primary btn-block">
+                                        Resetear contraseña
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="footer">
+                        Copyright &copy; 2017 &mdash; Your Company 
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo" crossorigin="anonymous"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js" integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM" crossorigin="anonymous"></script>
+    <script src="js/my-login.js"></script>
+
+    <script>
+        // --- LÓGICA DEL MODO OSCURO ---
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('theme-icon');
+            
+            // Alternar clase
+            body.classList.toggle('dark-mode');
+            
+            // Guardar en memoria y cambiar icono
+            if (body.classList.contains('dark-mode')) {
+                localStorage.setItem('theme', 'dark');
+                icon.textContent = '☀️';
+            } else {
+                localStorage.setItem('theme', 'light');
+                icon.textContent = '🌙';
+            }
+        }
+
+        // Aplicar preferencia al cargar la página
+        // (Se ejecuta inmediatamente para evitar parpadeo)
+        (function() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('theme-icon').textContent = '☀️';
+            }
+        })();
+    </script>
+</body>
+</html>
