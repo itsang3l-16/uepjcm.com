@@ -30,6 +30,7 @@ $total_novedades = 0;
 
 // Variables para materias del frontend
 $materias_frontend = [];
+$materias_por_año = [];
 
 // Control de inactividad
 if ($is_logged_in) {
@@ -55,12 +56,32 @@ if ($enlace) {
         }
     }
 
-    // B) OBTENER MATERIAS DESDE SECTIONS (para el frontend)
-    $sql_materias_front = "SELECT section_id, title, content, activo FROM sections WHERE activo = 1 ORDER BY title";
-    $res_materias_front = mysqli_query($enlace, $sql_materias_front);
+    // B) OBTENER MATERIAS SEGÚN EL ROL
+    if ($is_admin) {
+        // ADMIN: ver todas las materias de todos los años
+        $sql_materias_front = "SELECT * FROM materias_por_año WHERE activo = 1 ORDER BY año, materia_nombre";
+        $res_materias_front = mysqli_query($enlace, $sql_materias_front);
+    } elseif ($is_logged_in && isset($_SESSION['año'])) {
+        // ESTUDIANTE: ver solo materias de su año
+        $año_estudiante = $_SESSION['año'];
+        $sql_materias_front = "SELECT * FROM materias_por_año WHERE año = ? AND activo = 1 ORDER BY materia_nombre";
+        $stmt_materias = mysqli_prepare($enlace, $sql_materias_front);
+        mysqli_stmt_bind_param($stmt_materias, "i", $año_estudiante);
+        mysqli_stmt_execute($stmt_materias);
+        $res_materias_front = mysqli_stmt_get_result($stmt_materias);
+    } else {
+        // VISITANTE: mostrar materias de 5to año por defecto
+        $sql_materias_front = "SELECT * FROM materias_por_año WHERE año = 5 AND activo = 1 ORDER BY materia_nombre";
+        $res_materias_front = mysqli_query($enlace, $sql_materias_front);
+    }
+
     if ($res_materias_front && mysqli_num_rows($res_materias_front) > 0) {
         while ($row = mysqli_fetch_assoc($res_materias_front)) {
             $materias_frontend[] = $row;
+            // Organizar por año para el admin
+            if ($is_admin) {
+                $materias_por_año[$row['año']][] = $row;
+            }
         }
     }
 
@@ -128,18 +149,18 @@ if ($enlace) {
     mysqli_close($enlace);
 }
 
-// Si no hay materias en la BD, usar las de respaldo
-if (empty($materias_frontend)) {
+// Si no hay materias en la BD y no es admin, usar respaldo
+if (empty($materias_frontend) && !$is_admin) {
     $materias_frontend = [
-        ['section_id' => 'matematicas', 'title' => 'Matemáticas', 'content' => 'Álgebra, geometría, cálculo y razonamiento matemático'],
-        ['section_id' => 'biologia', 'title' => 'Biología', 'content' => 'Estudio de los seres vivos y su entorno'],
-        ['section_id' => 'quimica', 'title' => 'Química', 'content' => 'Composición, estructura y propiedades de la materia'],
-        ['section_id' => 'ingles', 'title' => 'Inglés', 'content' => 'Lengua extranjera y comunicación global'],
-        ['section_id' => 'geografia-historia', 'title' => 'Geografía e Historia', 'content' => 'Estudio del espacio geográfico y procesos históricos'],
-        ['section_id' => 'educacion-ambiental', 'title' => 'Educación Ambiental', 'content' => 'Conservación y protección del medio ambiente'],
-        ['section_id' => 'educacion-fisica', 'title' => 'Educación Física', 'content' => 'Desarrollo físico y deporte'],
-        ['section_id' => 'grupo-estable', 'title' => 'Grupo Estable', 'content' => 'Actividades y proyectos especiales'],
-        ['section_id' => 'editorial', 'title' => 'Editorial', 'content' => 'Publicaciones y materiales editoriales']
+        ['id' => 1, 'año' => 5, 'materia_id' => 'matematicas', 'materia_nombre' => 'Matemáticas', 'activo' => 1],
+        ['id' => 2, 'año' => 5, 'materia_id' => 'biologia', 'materia_nombre' => 'Biología', 'activo' => 1],
+        ['id' => 3, 'año' => 5, 'materia_id' => 'quimica', 'materia_nombre' => 'Química', 'activo' => 1],
+        ['id' => 4, 'año' => 5, 'materia_id' => 'ingles', 'materia_nombre' => 'Inglés', 'activo' => 1],
+        ['id' => 5, 'año' => 5, 'materia_id' => 'geografia-historia', 'materia_nombre' => 'Geografía e Historia', 'activo' => 1],
+        ['id' => 6, 'año' => 5, 'materia_id' => 'educacion-ambiental', 'materia_nombre' => 'Educación Ambiental', 'activo' => 1],
+        ['id' => 7, 'año' => 5, 'materia_id' => 'educacion-fisica', 'materia_nombre' => 'Educación Física', 'activo' => 1],
+        ['id' => 8, 'año' => 5, 'materia_id' => 'grupo-estable', 'materia_nombre' => 'Grupo Estable', 'activo' => 1],
+        ['id' => 9, 'año' => 5, 'materia_id' => 'editorial', 'materia_nombre' => 'Editorial', 'activo' => 1]
     ];
 }
 ?>
@@ -154,7 +175,11 @@ if (empty($materias_frontend)) {
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
     
     <style>
-        /* --- TEMA iOS LIQUID GLASS --- */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(35px); }
+            to { opacity: 1; transform: translateY(0px); }
+        }
+
         body { 
             background-color: #F4F5F7;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -239,7 +264,6 @@ if (empty($materias_frontend)) {
         .navbar .editable-logged-in { display: block !important; }
         <?php endif; ?>
 
-        /* --- ESTILOS PARA LOS ARCHIVOS Y MODALES --- */
         .file-list-item {
             display: flex;
             align-items: center;
@@ -287,6 +311,13 @@ if (empty($materias_frontend)) {
         .stat-card:hover {
             transform: translateY(-5px);
         }
+        
+        .badge-año {
+            background-color: #FFC300;
+            color: #1E3F66;
+            font-size: 0.8rem;
+            padding: 5px 10px;
+        }
     </style>
 </head>
 <body>
@@ -304,6 +335,13 @@ if (empty($materias_frontend)) {
             
             <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
                 <ul class="navbar-nav align-items-lg-center">
+                    <?php if ($is_logged_in && !$is_admin && isset($_SESSION['año'])): ?>
+                    <li class="nav-item me-3 mb-2 mb-lg-0">
+                        <span class="badge-año badge rounded-pill">
+                            <i class="bi bi-calendar-grade-fill me-1"></i><?php echo $_SESSION['año']; ?>° Año - Sección <?php echo $_SESSION['seccion'] ?? 'N/A'; ?>
+                        </span>
+                    </li>
+                    <?php endif; ?>
                     <li class="nav-item me-3 mb-2 mb-lg-0">
                         <a class="btn btn-light rounded-pill px-3 fw-bold shadow-sm" href="#novedades" style="color: #1E3F66 !important; background-color: rgba(255,255,255,0.9);">
                             <i class="bi bi-bell-fill text-warning me-2" style="color: #FFC300 !important;"></i>Novedades
@@ -338,6 +376,13 @@ if (empty($materias_frontend)) {
                 <p class="lead mb-0 mx-auto text-muted" style="max-width: 600px;">
                     Noticias de la institución, consulta de calificaciones por lapso y recursos académicos por materia.
                 </p>
+                <?php if ($is_logged_in && !$is_admin && isset($_SESSION['año'])): ?>
+                <div class="mt-3">
+                    <span class="badge-año badge rounded-pill">
+                        <i class="bi bi-book-half me-1"></i>Materias de <?php echo $_SESSION['año']; ?>° Año
+                    </span>
+                </div>
+                <?php endif; ?>
             </div>
         </div>
     </section>
@@ -484,7 +529,7 @@ if (empty($materias_frontend)) {
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php else: ?>
-                                        <tr><td colspan="5" class="py-4 text-muted">No se encontraron notas registradas.</div>?>
+                                        <tr><td colspan="5" class="py-4 text-muted">No se encontraron notas registradas.</td></tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>
@@ -524,27 +569,72 @@ if (empty($materias_frontend)) {
     </div>
 <?php endif; ?>
 
-    <!-- SECCIÓN DE MATERIAS ACADÉMICAS (dinámica desde BD) -->
+    <!-- SECCIÓN DE MATERIAS ACADÉMICAS -->
     <div class="container my-5">
-        <h2 class="text-center mb-5 border-bottom pb-2 border-warning text-primary">Materias Académicas</h2>
-        <div class="row">
-            <?php foreach ($materias_frontend as $materia): ?>
-            <div class="col-md-4 mb-4" data-section="<?php echo htmlspecialchars($materia['section_id']); ?>">
-                <div class="card">
-                    <div class="card-body glass-panel">
-                        <h5 class="card-title text-primary" id="<?php echo htmlspecialchars($materia['section_id']); ?>-title"><?php echo htmlspecialchars($materia['title']); ?></h5>
-                        <p class="card-text text-center text-muted" id="<?php echo htmlspecialchars($materia['section_id']); ?>-text"><?php echo htmlspecialchars(substr($materia['content'], 0, 100)); ?></p>
-                        <button type="button" class="btn btn-info open-subject-modal-btn w-100 rounded-pill shadow-sm" 
-                                data-bs-toggle="modal" data-bs-target="#subjectModal" 
-                                data-subject-id="<?php echo htmlspecialchars($materia['section_id']); ?>"
-                                data-subject-name="<?php echo htmlspecialchars($materia['title']); ?>">
-                            Ir a Materia
-                        </button>
+        <h2 class="text-center mb-5 border-bottom pb-2 border-warning text-primary">
+            <?php if ($is_admin): ?>
+                📚 Materias
+            <?php elseif ($is_logged_in && isset($_SESSION['año'])): ?>
+                📖 Materias de <?php echo $_SESSION['año']; ?>° Año - Sección <?php echo htmlspecialchars($_SESSION['seccion'] ?? 'N/A'); ?>
+            <?php else: ?>
+                📚 Materias Académicas (5° Año)
+            <?php endif; ?>
+        </h2>
+        
+        <?php if ($is_admin && !empty($materias_por_año)): ?>
+            <!-- ADMIN: Materias organizadas por año -->
+            <?php for ($año = 1; $año <= 5; $año++): ?>
+                <?php if (isset($materias_por_año[$año]) && !empty($materias_por_año[$año])): ?>
+                    <div class="mt-4 mb-3">
+                        <h3 class="text-primary">
+                            <i class="bi bi-star-fill text-warning me-2"></i>
+                            <?php echo $año; ?>° Año
+                            <span class="badge bg-primary rounded-pill ms-2"><?php echo count($materias_por_año[$año]); ?> materias</span>
+                        </h3>
+                    </div>
+                    <div class="row">
+                        <?php foreach ($materias_por_año[$año] as $materia): ?>
+                        <div class="col-md-4 mb-4">
+                            <div class="card">
+                                <div class="card-body glass-panel">
+                                    <h5 class="card-title text-primary"><?php echo htmlspecialchars($materia['materia_nombre']); ?></h5>
+                                    <p class="card-text text-center text-muted">Recursos de <?php echo htmlspecialchars($materia['materia_nombre']); ?>.</p>
+                                    <button type="button" class="btn btn-info open-subject-modal-btn w-100 rounded-pill shadow-sm" 
+                                            data-bs-toggle="modal" data-bs-target="#subjectModal" 
+                                            data-subject-id="<?php echo htmlspecialchars($materia['materia_id']); ?>"
+                                            data-subject-name="<?php echo htmlspecialchars($materia['materia_nombre']); ?>"
+                                            data-año="<?php echo $materia['año']; ?>">
+                                        Ir a Materia
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            <?php endfor; ?>
+        <?php else: ?>
+            <!-- ESTUDIANTES y VISITANTES: Materias normales -->
+            <div class="row">
+                <?php foreach ($materias_frontend as $materia): ?>
+                <div class="col-md-4 mb-4">
+                    <div class="card">
+                        <div class="card-body glass-panel">
+                            <h5 class="card-title text-primary"><?php echo htmlspecialchars($materia['materia_nombre']); ?></h5>
+                            <p class="card-text text-center text-muted">Recursos de <?php echo htmlspecialchars($materia['materia_nombre']); ?>.</p>
+                            <button type="button" class="btn btn-info open-subject-modal-btn w-100 rounded-pill shadow-sm" 
+                                    data-bs-toggle="modal" data-bs-target="#subjectModal" 
+                                    data-subject-id="<?php echo htmlspecialchars($materia['materia_id']); ?>"
+                                    data-subject-name="<?php echo htmlspecialchars($materia['materia_nombre']); ?>"
+                                    data-año="<?php echo isset($materia['año']) ? $materia['año'] : 5; ?>">
+                                Ir a Materia
+                            </button>
+                        </div>
                     </div>
                 </div>
+                <?php endforeach; ?>
             </div>
-            <?php endforeach; ?>
-        </div>
+        <?php endif; ?>
     </div>
 
     <!-- MODAL PARA MATERIAS -->
@@ -559,17 +649,15 @@ if (empty($materias_frontend)) {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <!-- Descripción de la materia -->
                     <div class="mb-4 p-3" style="background: rgba(30,63,102,0.05); border-radius: 16px;">
                         <h6 class="fw-bold text-primary mb-2">
                             <i class="bi bi-info-circle-fill me-2"></i>Descripción
                         </h6>
                         <p class="text-muted mb-0" id="subject-text-content">
-                            Contenido de la materia...
+                            Material de apoyo para la materia.
                         </p>
                     </div>
 
-                    <!-- Lista de archivos PDF -->
                     <h6 class="fw-bold text-primary mb-3">
                         <i class="bi bi-file-earmark-pdf-fill me-2 text-danger"></i>Recursos disponibles
                     </h6>
@@ -624,24 +712,21 @@ if (empty($materias_frontend)) {
             const subjectModalElement = document.getElementById('subjectModal');
             if (!subjectModalElement) return;
 
-            // Escuchar el clic en cualquier botón de "Ir a Materia"
             document.querySelectorAll('.open-subject-modal-btn').forEach((button) => {
                 button.addEventListener('click', async function () {
                     const subjectId = this.getAttribute('data-subject-id');
                     const subjectName = this.getAttribute('data-subject-name');
+                    const año = this.getAttribute('data-año');
                     
-                    // Inyectar nombre en el modal
                     document.getElementById('subject-modal-name').innerHTML = `<i class="bi bi-book-fill me-2"></i>${subjectName}`;
-                    document.getElementById('subject-text-content').innerHTML = `Material de apoyo para ${subjectName}.`;
+                    document.getElementById('subject-text-content').innerHTML = `Material de apoyo para ${subjectName} (${año}° año).`;
 
-                    // Cargar los archivos PDF desde el backend
-                    await renderFilesListModern(subjectId, 'subject-files-list');
+                    await renderFilesListModern(subjectId, año, 'subject-files-list');
                 });
             });
         });
 
-        // Función para renderizar los archivos
-        async function renderFilesListModern(sectionId, listElementId) {
+        async function renderFilesListModern(materiaId, año, listElementId) {
             const listElement = document.getElementById(listElementId);
             if (!listElement) return;
             
@@ -653,7 +738,7 @@ if (empty($materias_frontend)) {
             `;
 
             try {
-                const response = await fetch(`get_files.php?section_id=${encodeURIComponent(sectionId)}`, { cache: 'no-store' });
+                const response = await fetch(`get_files.php?materia_id=${encodeURIComponent(materiaId)}&año=${año}`, { cache: 'no-store' });
                 if (!response.ok) throw new Error('Error al conectar con el servidor.');
                 
                 const payload = await response.json();
@@ -721,6 +806,5 @@ if (empty($materias_frontend)) {
             }
         }
     </script>
-    
 </body>
 </html>

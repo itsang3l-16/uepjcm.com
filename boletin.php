@@ -114,11 +114,6 @@ if ($enlace && !empty($user_email)) {
                 Firma del Plantel
             </div>
         </div>
-        <div class="col-6">
-            <div style="border-top: 1px solid black; width: 200px; margin: 0 auto; margin-top: 50px;">
-                Sello Institucional
-            </div>
-        </div>
     </div>
 </div>
 

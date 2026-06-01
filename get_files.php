@@ -1,34 +1,41 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
-include 'db_connection.php'; // Incluir la conexión a la DB
+header('Content-Type: application/json');
+header('Cache-Control: no-cache, must-revalidate');
 
-// 1. Verificar datos GET
-if (!isset($_GET['section_id'])) {
-    http_response_code(400); 
-    die(json_encode(['success' => false, 'message' => 'Falta el section_id.']));
+$servername = "localhost";
+$username = "root";
+$password = "";
+$database = "pediorico";
+
+$materia_id = $_GET['materia_id'] ?? '';
+$año = isset($_GET['año']) ? intval($_GET['año']) : 0;
+
+if (empty($materia_id) || $año <= 0) {
+    echo json_encode(['success' => false, 'message' => 'Parámetros inválidos']);
+    exit;
 }
 
-$section_id = mysqli_real_escape_string($enlace, $_GET['section_id']);
+$conn = mysqli_connect($servername, $username, $password, $database);
 
-// 2. Consultar la base de datos
-// Seleccionamos el nombre_original (nombre) y el nombre_en_servidor (archivo)
-$sql = "SELECT nombre, archivo FROM materia WHERE id_materia = ?";
-$stmt = mysqli_prepare($enlace, $sql);
-mysqli_stmt_bind_param($stmt, "s", $section_id); 
+if (!$conn) {
+    echo json_encode(['success' => false, 'message' => 'Error de conexión']);
+    exit;
+}
+
+$sql = "SELECT archivo as server_name, nombre as original_name 
+        FROM materia 
+        WHERE id_materia = ? AND año = ? 
+        ORDER BY fecha_subida DESC";
+$stmt = mysqli_prepare($conn, $sql);
+mysqli_stmt_bind_param($stmt, "si", $materia_id, $año);
 mysqli_stmt_execute($stmt);
 $result = mysqli_stmt_get_result($stmt);
 
 $files = [];
 while ($row = mysqli_fetch_assoc($result)) {
-    $files[] = [
-        'original_name' => $row['nombre'], 
-        'server_name' => $row['archivo']
-    ];
+    $files[] = $row;
 }
 
-http_response_code(200);
 echo json_encode(['success' => true, 'files' => $files]);
-
-mysqli_stmt_close($stmt);
-mysqli_close($enlace);
+mysqli_close($conn);
 ?>
